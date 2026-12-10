@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hallway closet</title>
+<link rel="icon" href="data:,">
+<script type="importmap">
+{
+  "imports": {
+    "67js": "./vendor/67js/67.module.js",
+    "67js/addons/runtime": "./vendor/67js/runtime.js"
+  }
+}
+</script>
+<style>
+  :root {
+    --panel: #fbfaf7e8; --line: #2a241c24; --text: #2a241c; --dim: #6f665a; --wood: #9a6a3a;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #bdbbb6; color: var(--text);
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  canvas#view:active { cursor: grabbing; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  button:hover { border-color: #2a241c66; }
+  button:focus-visible { outline: 2px solid var(--wood); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--text); color: #fbfaf7; border-color: var(--text); }
+  h1 { margin: 0 0 2px; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+  h2 { margin: 14px 0 6px; font: 600 11px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  p { margin: 0; color: var(--dim); font-size: 13px; }
+
+  #controls { top: 16px; left: 16px; width: 268px; padding: 14px 16px 16px; }
+  #controls header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  #controls header h1 { margin: 0; }
+  #collapse { padding: 3px 10px; font-size: 13px; }
+  #controls.collapsed { padding-bottom: 14px; }
+  #controls.collapsed #controls-body { display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .row button { flex: 1 1 auto; }
+  #tour { width: 100%; margin-top: 14px; padding: 7px 10px; font-weight: 600; }
+
+  #cutlist { top: 16px; right: 16px; width: 380px; max-height: calc(100vh - 32px); overflow: auto; padding: 14px 16px 16px; }
+  #cutlist h2:first-child { margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  td { padding: 3px 8px 3px 0; vertical-align: top; border-top: 1px solid var(--line); }
+  td:nth-child(1), td:nth-child(2) { font-family: var(--mono); white-space: nowrap; }
+  td:nth-child(3) { color: var(--dim); }
+  #hardware { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--dim); }
+  #cuts-total { margin-top: 8px; }
+
+  #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  #labels span { position: absolute; left: 0; top: 0; padding: 0 5px; border-radius: 4px; background: #2a241cd9; color: #fbfaf7;
+    font: 11px/1.6 var(--mono); white-space: nowrap; }
+  /* Phones: the controls become a strip along the bottom, and the cut list a sheet above it. */
+  @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+    #controls { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; padding: 10px 12px 12px; max-height: 46vh; overflow: auto; }
+    #controls h1 { font-size: 16px; }
+    #controls-body > p:first-of-type { display: none; }
+    #controls.collapsed { padding: 8px 12px; }
+    #collapse { padding: 6px 14px; }
+    h2 { margin: 10px 0 5px; }
+    button { padding: 8px 10px; }
+    #tour { margin-top: 10px; }
+    #cutlist { top: 8px; left: 8px; right: 8px; width: auto; max-height: 44vh; }
+    #labels span { font-size: 10px; }
+  }
+  #error { inset: 0; margin: auto; width: min(480px, 90vw); height: fit-content; padding: 16px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+
+<section id="controls" class="panel">
+  <header>
+    <h1>Hallway closet</h1>
+    <button id="collapse" aria-expanded="true" aria-controls="controls-body">Hide</button>
+  </header>
+  <div id="controls-body">
+  <p>250 × 156 × 65 cm. Drag to turn, scroll to zoom.</p>
+  <p id="capacity"></p>
+
+  <h2>Curtains</h2>
+  <div class="row">
+    <button data-curtain="1,1">Open</button>
+    <button data-curtain="0,0">Closed</button>
+    <button data-curtain="1,0">Left only</button>
+    <button data-curtain="0,1">Right only</button>
+  </div>
+
+  <h2>Take out / put back</h2>
+  <div class="row">
+    <button data-group="daily">Daily shoes + boots</button>
+    <button data-group="slippers">Slippers</button>
+    <button data-group="shoes">Other shoes</button>
+    <button data-group="jackets">Jackets</button>
+    <button data-group="hoodies">Hoodies</button>
+  </div>
+
+  <button id="tour" aria-pressed="false">Play everything</button>
+
+  <h2>Show</h2>
+  <div class="row">
+    <button id="toggle-labels" aria-pressed="true">Heights</button>
+    <button id="toggle-cuts" aria-pressed="true">Cut list</button>
+  </div>
+  </div>
+</section>
+
+<section id="cutlist" class="panel">
+  <h2>Wood to cut</h2>
+  <table id="cuts"><tbody></tbody></table>
+  <p id="cuts-total"></p>
+  <h2>Hardware</h2>
+  <ul id="hardware"></ul>
+</section>
+
+<pre id="error" class="panel" hidden></pre>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
